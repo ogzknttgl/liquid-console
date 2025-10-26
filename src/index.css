@@ -1,0 +1,536 @@
+/* === LAYOUT === */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.shell {
+  height: 100dvh;
+  display: grid !important;
+  place-items: center !important;
+  padding: 20px;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.canvas {
+  width: min(1260px, 94vw);
+  height: min(820px, 86vh);
+  display: grid !important;
+  grid-template-columns: 260px 1fr 260px !important;
+  grid-template-rows: auto 1fr !important;
+  gap: 16px !important;
+  position: relative;
+  z-index: 2;
+}
+
+/* ===== GERÇEK BUZLU CAM BACKGROUND ===== */
+
+/* 1) Ana tuval - soğuk gri tonlar */
+body {
+  position: relative;
+  overflow: hidden;
+  background: 
+    linear-gradient(135deg, #7a8290 0%, #9ca3b0 25%, #b8bfc9 50%, #9ca3b0 75%, #7a8290 100%);
+}
+
+/* 2) Animasyonlu gradient overlay - DEPTH için kritik */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  background: 
+    radial-gradient(circle at 20% 30%, rgba(90, 98, 112, 0.4) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(115, 122, 135, 0.35) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(100, 108, 122, 0.3) 0%, transparent 60%);
+  animation: gradientShift 20s ease infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes gradientShift {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  33% { transform: translate(5%, -3%) rotate(3deg); }
+  66% { transform: translate(-3%, 5%) rotate(-3deg); }
+}
+
+/* 3) Noise texture - BUZLU CAM için kritik */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ===== GERÇEK BUZLU CAM EFEKTİ ===== */
+
+.glass {
+  position: relative;
+  /* Gri tonlu buzlu cam base */
+  background: linear-gradient(
+    135deg,
+    rgba(235, 237, 240, 0.5) 0%,
+    rgba(225, 228, 232, 0.35) 50%,
+    rgba(230, 233, 237, 0.45) 100%
+  ) !important;
+  
+  /* ÇOKLU BLUR KATMANLARI - Safari için kritik */
+  backdrop-filter: 
+    blur(40px) 
+    saturate(150%) 
+    contrast(110%) 
+    brightness(105%) !important;
+  -webkit-backdrop-filter: 
+    blur(40px) 
+    saturate(150%) 
+    contrast(110%) 
+    brightness(105%) !important;
+  
+  border-radius: 24px;
+  
+  /* Çoklu kenarlık sistemi */
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow:
+    /* Dış gölge - depth */
+    0 8px 32px rgba(31, 38, 50, 0.12),
+    0 4px 16px rgba(31, 38, 50, 0.08),
+    0 2px 8px rgba(31, 38, 50, 0.06),
+    /* İç highlight - buzlu efekt */
+    inset 0 1px 1px rgba(255, 255, 255, 0.8),
+    inset 0 -1px 1px rgba(31, 38, 50, 0.05),
+    /* Kenar parlaması */
+    inset 1px 0 1px rgba(255, 255, 255, 0.5),
+    inset -1px 0 1px rgba(255, 255, 255, 0.5);
+  
+  overflow: hidden;
+}
+
+/* Üst gradient highlight - gri tonlu buzlu parlama */
+.glass::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 45%;
+  background: 
+    radial-gradient(
+      ellipse 80% 60% at 50% 0%,
+      rgba(245, 247, 250, 0.7),
+      rgba(235, 237, 240, 0.4) 40%,
+      transparent 70%
+    );
+  pointer-events: none;
+  z-index: 10;
+  border-radius: inherit;
+  mix-blend-mode: overlay;
+}
+
+/* İç buzlu doku - noise */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.25'/%3E%3C/svg%3E");
+  opacity: 0.15;
+  pointer-events: none;
+  z-index: 9;
+  border-radius: inherit;
+  mix-blend-mode: overlay;
+}
+
+/* Panel yapısı */
+.panel {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.panel h3 {
+  margin: 0 0 16px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1d21;
+  position: relative;
+  z-index: 20;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+}
+
+.panel-body {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  z-index: 20;
+  
+  /* Buzlu cam scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 150, 165, 0.5) transparent;
+}
+
+.panel-body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.panel-body::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
+.panel-body::-webkit-scrollbar-thumb {
+  background: rgba(140, 150, 165, 0.5);
+  border-radius: 4px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.panel-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(140, 150, 165, 0.7);
+}
+
+/* Pill - daha yoğun gri buzlu cam */
+.glass--pill {
+  background: linear-gradient(
+    135deg,
+    rgba(238, 240, 243, 0.65) 0%,
+    rgba(228, 231, 235, 0.5) 50%,
+    rgba(233, 236, 240, 0.6) 100%
+  ) !important;
+  padding: 6px;
+  border: 1px solid rgba(245, 247, 250, 0.7);
+  box-shadow:
+    0 4px 16px rgba(31, 38, 50, 0.1),
+    inset 0 1px 2px rgba(248, 250, 252, 0.9),
+    inset 0 -1px 1px rgba(31, 38, 50, 0.08);
+}
+
+/* ===== ANT DESIGN - BUZLU CAM STİLİ ===== */
+
+/* Input & Select - buzlu cam */
+.ant-input,
+.ant-select-selector,
+.ant-picker {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.35) 100%
+  ) !important;
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  box-shadow: 
+    0 2px 8px rgba(31, 38, 50, 0.06),
+    inset 0 1px 1px rgba(255, 255, 255, 0.7);
+  color: #1a1d21 !important;
+  border-radius: 10px !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ant-input:hover,
+.ant-select-selector:hover,
+.ant-picker:hover {
+  background: rgba(255, 255, 255, 0.5) !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  box-shadow: 
+    0 4px 12px rgba(31, 38, 50, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+.ant-input:focus,
+.ant-select-focused .ant-select-selector,
+.ant-picker-focused {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border-color: rgba(102, 112, 133, 0.5) !important;
+  box-shadow: 
+    0 0 0 3px rgba(102, 112, 133, 0.12),
+    0 4px 12px rgba(31, 38, 50, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8) !important;
+}
+
+.ant-input::placeholder {
+  color: rgba(30, 31, 34, 0.45) !important;
+}
+
+/* Dropdown - buzlu cam popup */
+.ant-select-dropdown,
+.ant-picker-dropdown {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.4) 100%
+  ) !important;
+  backdrop-filter: blur(35px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(35px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+  border-radius: 14px !important;
+  box-shadow: 
+    0 12px 40px rgba(31, 38, 50, 0.15),
+    0 4px 16px rgba(31, 38, 50, 0.1),
+    inset 0 1px 2px rgba(255, 255, 255, 0.8) !important;
+  overflow: hidden;
+}
+
+/* Dropdown items */
+.ant-select-item {
+  color: #1a1d21 !important;
+  transition: all 0.2s ease;
+}
+
+.ant-select-item-option-selected {
+  background: rgba(102, 112, 133, 0.2) !important;
+  backdrop-filter: blur(8px);
+}
+
+.ant-select-item-option-active {
+  background: rgba(102, 112, 133, 0.12) !important;
+}
+
+/* DatePicker */
+.ant-picker-panel-container {
+  background: transparent !important;
+}
+
+.ant-picker-panel {
+  background: transparent !important;
+  border: none !important;
+}
+
+.ant-picker-header,
+.ant-picker-body,
+.ant-picker-footer {
+  background: transparent !important;
+}
+
+.ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner {
+  background: rgba(102, 112, 133, 0.3) !important;
+  backdrop-filter: blur(8px);
+}
+
+.ant-picker-cell:hover:not(.ant-picker-cell-selected) .ant-picker-cell-inner {
+  background: rgba(102, 112, 133, 0.15) !important;
+}
+
+/* Segmented - buzlu pill */
+.ant-segmented {
+  background: rgba(255, 255, 255, 0.3) !important;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  padding: 2px;
+}
+
+.ant-segmented-item {
+  color: #23262a;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  font-weight: 500;
+}
+
+.ant-segmented-item-selected {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 255, 255, 0.6) 100%
+  ) !important;
+  box-shadow: 
+    0 2px 8px rgba(31, 38, 50, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9) !important;
+  border-radius: 8px;
+  color: #1a1d21;
+  backdrop-filter: blur(12px);
+}
+
+.ant-segmented-thumb {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 255, 255, 0.6) 100%
+  ) !important;
+  box-shadow: 
+    0 2px 8px rgba(31, 38, 50, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+}
+
+/* Buttons - buzlu cam */
+.ant-btn-primary {
+  background: linear-gradient(
+    135deg,
+    rgba(102, 112, 133, 0.9) 0%,
+    rgba(102, 112, 133, 0.85) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 
+    0 2px 8px rgba(31, 38, 50, 0.15),
+    inset 0 1px 1px rgba(255, 255, 255, 0.3);
+  transition: all 0.3s ease;
+}
+
+.ant-btn-primary:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(102, 112, 133, 1) 0%,
+    rgba(102, 112, 133, 0.95) 100%
+  ) !important;
+  box-shadow: 
+    0 4px 16px rgba(31, 38, 50, 0.2),
+    inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
+}
+
+.ant-btn-default {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.35) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #23262a !important;
+  box-shadow: 
+    0 2px 8px rgba(31, 38, 50, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.7);
+  transition: all 0.3s ease;
+}
+
+.ant-btn-default:hover {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  transform: translateY(-1px);
+}
+
+/* Table - buzlu cam */
+.glass-table .ant-table {
+  background: transparent !important;
+}
+
+.glass-table .ant-table-container {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.35) 0%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.3) 100%
+  ) !important;
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 
+    0 4px 16px rgba(31, 38, 50, 0.08),
+    inset 0 1px 1px rgba(255, 255, 255, 0.6);
+}
+
+.glass-table .ant-table-thead > tr > th {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.35) 100%
+  ) !important;
+  color: #1a1d21 !important;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.4) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+.glass-table .ant-table-tbody > tr > td {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(31, 35, 40, 0.08) !important;
+}
+
+.glass-table .ant-table-tbody > tr:hover > td {
+  background: rgba(255, 255, 255, 0.3) !important;
+}
+
+/* Pagination */
+.ant-pagination .ant-pagination-item {
+  background: rgba(255, 255, 255, 0.35) !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6);
+}
+
+.ant-pagination .ant-pagination-item-active {
+  background: rgba(102, 112, 133, 0.25) !important;
+  border-color: rgba(102, 112, 133, 0.4) !important;
+}
+
+.ant-pagination .ant-pagination-item:hover {
+  background: rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Menu */
+.ant-menu {
+  background: transparent !important;
+  border: none !important;
+}
+
+.ant-menu-item,
+.ant-menu-submenu-title {
+  color: #23262a !important;
+  transition: all 0.3s ease;
+}
+
+.ant-menu-item:hover,
+.ant-menu-submenu-title:hover {
+  background: rgba(255, 255, 255, 0.35) !important;
+  backdrop-filter: blur(8px);
+}
+
+.ant-menu-item-selected {
+  background: rgba(102, 112, 133, 0.18) !important;
+  backdrop-filter: blur(8px);
+}
+
+.ant-menu-submenu-open {
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* List */
+.ant-list {
+  background: transparent !important;
+}
+
+.ant-list-item {
+  border-bottom: 1px solid rgba(31, 35, 40, 0.08) !important;
+  transition: all 0.3s ease;
+}
+
+.ant-list-item:hover {
+  background: rgba(255, 255, 255, 0.25) !important;
+  backdrop-filter: blur(8px);
+}
+
+/* Tag */
+.ant-tag {
+  background: rgba(140, 150, 165, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+/* Empty */
+.ant-empty-description {
+  color: #58606b !important;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+/* Form labels */
+.ant-form-item-label > label {
+  color: #1a1d21 !important;
+  font-weight: 500;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+}
